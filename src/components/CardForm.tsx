@@ -92,6 +92,7 @@ export function CardForm({ content, subjectId, onChange }: CardFormProps) {
             hint="Par exemple : CH4 + 2 O2 -> CO2 + 2 H2O. Les indices et la flèche se mettent en forme tout seuls."
             value={content.answer}
             math={content.answer.includes('$') ? math : undefined}
+            exact
             onChange={(value) => set({ answer: value })}
           />
           {text('note', 'Explication (facultatif)')}

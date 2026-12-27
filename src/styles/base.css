@@ -129,7 +129,8 @@ button:disabled {
 }
 
 /* Les titres reçoivent le focus pour VoiceOver, mais on ne peut pas agir dessus. */
-h1:focus-visible {
+h1:focus-visible,
+h2:focus-visible {
   outline: none;
 }
 

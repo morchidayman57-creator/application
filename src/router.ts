@@ -43,8 +43,31 @@ function update() {
   for (const listener of listeners) listener();
 }
 
+/** Question à poser avant de quitter l'écran affiché, s'il contient un texte non enregistré. */
+let askFirst: (() => void) | null = null;
+/** Vrai quand le retour vient d'un bouton de l'appli, pas d'un geste d'iOS. */
+let leaving = false;
+
+/** Retient le geste « retour » d'iOS. Renvoie la fonction qui le libère. */
+export function guardBack(ask: () => void): () => void {
+  askFirst = ask;
+  return () => {
+    if (askFirst === ask) askFirst = null;
+  };
+}
+
 history.scrollRestoration = 'manual';
-window.addEventListener('popstate', update);
+window.addEventListener('popstate', () => {
+  const steps = place.depth - read().depth;
+  if (askFirst && !leaving && steps !== 0) {
+    // L'historique a déjà reculé : on l'annule, l'écran n'a pas bougé.
+    history.go(steps);
+    askFirst();
+    return;
+  }
+  leaving = false;
+  update();
+});
 
 export function navigate(path: string, options: { replace?: boolean } = {}): void {
   const { depth, from, path: current } = place;
@@ -62,14 +85,19 @@ export function navigate(path: string, options: { replace?: boolean } = {}): voi
 
 /** Quitte un écran terminé pour `path`, sans laisser deux fois `path` dans l'historique. */
 export function leaveTo(path: string): void {
-  if (place.depth > 0 && place.from === path) history.back();
+  if (place.depth > 0 && place.from === path) back();
   else navigate(path, { replace: true });
 }
 
 /** Revient à l'écran précédent, ou à `fallback` si l'appli vient de s'ouvrir ici. */
 export function goBack(fallback: string): void {
-  if (place.depth > 0) history.back();
+  if (place.depth > 0) back();
   else navigate(fallback, { replace: true });
+}
+
+function back(): void {
+  leaving = true;
+  history.back();
 }
 
 export function usePlace(): Place {

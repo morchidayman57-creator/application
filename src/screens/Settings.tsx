@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Button, Link } from '../components/Button';
 import { Segmented } from '../components/forms';
 import { Icon, type IconName } from '../components/Icon';
+import { Rich } from '../components/Rich';
 import { Screen, Section } from '../components/Screen';
 import { Sheet } from '../components/Sheet';
 import { Speak } from '../components/Speak';
@@ -251,9 +252,12 @@ export function HelpScreen() {
       <div className="help">
         <Question title="Comment créer des fiches à partir de mon cours ?">
           <ol className="numbered">
-            <li>Touche « Créer mes fiches », choisis la matière et le chapitre, puis colle ton cours.</li>
+            <li>
+              Dans l’onglet Matières, touche « Créer des fiches avec Claude ». Choisis la matière et le
+              chapitre, puis colle ton cours.
+            </li>
             <li>Touche « Copier la demande pour Claude » et colle-la dans Claude.</li>
-            <li>Copie la réponse de Claude et colle-la dans l’appli.</li>
+            <li>Copie la réponse de Claude, reviens dans l’appli et colle-la.</li>
             <li>Vérifie les fiches, corrige-les si besoin, puis enregistre-les.</li>
           </ol>
           <p>Claude peut se tromper : compare toujours les fiches avec ton cours.</p>
@@ -272,6 +276,16 @@ export function HelpScreen() {
           <p>
             Sous chaque bouton, l’appli indique quand la carte reviendra. Une carte est « acquise »
             quand elle ne revient plus avant 6 jours ou plus.
+          </p>
+        </Question>
+        <Question title="Comment écrire une formule ?">
+          <p>
+            Dans un champ « Formule », écris-la simplement : U = R × I, ou b² - 4ac. Dans une phrase,
+            place-la entre deux signes $ : $x^2$ devient <Rich text="$x^2$" latex />.
+          </p>
+          <p>
+            Les boutons sous le champ écrivent les fractions, les racines et les puissances à ta place.
+            L’aperçu, plus bas, montre le résultat.
           </p>
         </Question>
         <Question title="À quoi sert « Contrôle bientôt » ?">

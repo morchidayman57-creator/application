@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { acceptedAnswers, checkAnswer, markAccents } from '../src/domain/answer';
 import { duplicateKey, itemsForCards, spokenText } from '../src/domain/cards';
 import { pickQuestions, shuffledChoices } from '../src/domain/quiz';
-import { answerCurrent, RETRY_GAP, startSession } from '../src/domain/session';
+import { answerCurrent, dropCard, RETRY_GAP, startSession } from '../src/domain/session';
 import { progressOf, streakOf, weekOf } from '../src/domain/stats';
 import { card, content, freshItems, item, seededRandom, seen } from './outils';
 
@@ -65,6 +65,14 @@ describe('séance', () => {
     expect(session.queue.map((q) => q.itemId)).toEqual(['b', 'c', 'd', 'e', 'a', 'f']);
     expect(session.queue[RETRY_GAP]).toEqual({ itemId: 'a', retry: true });
     expect(session.done).toBe(0);
+  });
+
+  it('continue sans la carte supprimée pendant la séance', () => {
+    let session = answerCurrent(startSession(['a', 'b', 'c']), false);
+    session = dropCard(session, 'a');
+    expect(session).toMatchObject({ total: 2, done: 0 });
+    expect(session.queue.map((entry) => entry.itemId)).toEqual(['b', 'c']);
+    expect(dropCard(session, 'inconnue')).toBe(session);
   });
 
   it('se termine seulement quand tout est réussi', () => {

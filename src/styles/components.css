@@ -158,7 +158,7 @@
   display: grid;
   gap: 10px;
   margin-inline: calc(var(--edge) * -1);
-  padding: 12px var(--edge) calc(max(var(--safe-bottom) - 6px, 14px));
+  padding: 12px var(--edge) max(var(--safe-bottom), 14px);
   background: var(--page);
   border-top: 1px solid var(--line);
 }
@@ -430,7 +430,8 @@ a.row:active {
 .update {
   position: fixed;
   z-index: 11;
-  inset: auto 12px calc(var(--tabs) + var(--safe-bottom) + 12px);
+  inset: auto calc(12px + var(--safe-right)) calc(var(--tabs) + var(--safe-bottom) + 12px)
+    calc(12px + var(--safe-left));
   display: flex;
   align-items: center;
   gap: 12px;

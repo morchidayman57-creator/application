@@ -11,7 +11,7 @@ import { SelectField, TextField } from '../components/forms';
 import { Icon } from '../components/Icon';
 import { Notices } from '../components/Notices';
 import { Screen, Title } from '../components/Screen';
-import { toast } from '../components/Toast';
+import { toast, toastProblem } from '../components/Toast';
 import { db } from '../data/db';
 import {
   draftStatus,
@@ -247,19 +247,20 @@ const LONG_COURSE = 25_000;
 
 function CourseStep({ draft, update, onCopy }: StepProps & { onCopy: (copied: boolean) => void }) {
   const store = useStore();
-  const [problems, setProblems] = useState<string[]>([]);
+  const [asked, setAsked] = useState(false);
   const { subjectId, course } = draft;
   const chapters = store.chapters.filter((chapter) => chapter.subjectId === subjectId);
   const words = course.trim() ? course.trim().split(/\s+/).length : 0;
 
+  const name = chapterName(draft, store);
+  const missing = [
+    ...(subjectId ? [] : ['Choisis une matière.']),
+    ...(subjectId && !name ? ['Donne un nom au chapitre.'] : []),
+    ...(course.trim() ? [] : ['Colle ton cours.']),
+  ];
+
   const next = async () => {
-    const name = chapterName(draft, store);
-    const missing = [
-      ...(subjectId ? [] : ['Choisis une matière.']),
-      ...(subjectId && !name ? ['Donne un nom au chapitre.'] : []),
-      ...(course.trim() ? [] : ['Colle ton cours.']),
-    ];
-    setProblems(missing);
+    setAsked(true);
     if (missing.length > 0 || !subjectId) return;
     const copied = await copyText(buildPrompt({ subjectId, chapterName: name, course }));
     onCopy(copied);
@@ -275,7 +276,7 @@ function CourseStep({ draft, update, onCopy }: StepProps & { onCopy: (copied: bo
       update={update}
       footer={
         <>
-          <Notices look="bad" messages={problems} />
+          <Notices look="bad" messages={asked ? missing : []} />
           <Button icon="copier" onClick={() => void next()}>
             Copier la demande pour Claude
           </Button>
@@ -328,7 +329,7 @@ function CourseStep({ draft, update, onCopy }: StepProps & { onCopy: (copied: bo
           onClick={() =>
             void pasteText().then((text) => {
               if (text?.trim()) update({ course: text, courseId: null });
-              else toast(PASTE_REFUSED);
+              else toastProblem(PASTE_REFUSED);
             })
           }
         >
@@ -388,7 +389,7 @@ function ReplyStep({
   const paste = async () => {
     const text = await pasteText();
     if (text?.trim()) check(text);
-    else toast(PASTE_REFUSED);
+    else toastProblem(PASTE_REFUSED);
   };
 
   return (
@@ -524,7 +525,7 @@ function PreviewStep({ draft, update, onSaved }: StepProps & { onSaved: () => vo
       leaveTo(`/chapitres/${chapterId}`);
     } catch {
       setSaving(false);
-      toast('L’enregistrement a échoué. Réessaie.');
+      toastProblem('L’enregistrement a échoué. Réessaie.');
     }
   };
 

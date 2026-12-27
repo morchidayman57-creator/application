@@ -65,6 +65,8 @@ export default defineConfig({
       // La mise à jour attend que l'on touche « Mettre à jour », jamais au milieu d'une séance.
       registerType: 'prompt',
       injectRegister: false,
+      // Les icônes sont déjà dans la liste des fichiers à garder, plus bas.
+      includeManifestIcons: false,
       manifest: {
         name: 'Mes révisions',
         short_name: 'Mes révisions',

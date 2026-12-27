@@ -6,7 +6,7 @@ import { flushSync } from 'react-dom';
 import { IconButton } from '../components/Button';
 import { ReviewCard } from '../components/ReviewCard';
 import { SubjectBadge } from '../components/SubjectBadge';
-import { toast } from '../components/Toast';
+import { toastProblem } from '../components/Toast';
 import { db } from '../data/db';
 import { addQuiz, recordReview, undoReview } from '../data/repo';
 import { useStore, type Store } from '../data/store';
@@ -98,7 +98,7 @@ export function SessionScreen({ kind, place }: { kind: SessionKind; place: Place
     const saved = entry.retry
       ? null
       : recordReview(db, entry.itemId, grade, toDayKey(new Date()));
-    saved?.catch(() => toast('Cette réponse n’a pas pu être enregistrée.'));
+    saved?.catch(() => toastProblem('Cette réponse n’a pas pu être enregistrée.'));
     const first = entry.retry ? run.first : new Map(run.first).set(entry.itemId, grade);
     // Affichage immédiat : iOS n'ouvre le clavier que pendant le geste de l'utilisatrice.
     flushSync(() =>

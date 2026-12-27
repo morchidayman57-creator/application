@@ -7,6 +7,7 @@ import { ProgressBar, ProgressLegend } from '../components/ProgressBar';
 import { Screen, Section } from '../components/Screen';
 import { Confirm } from '../components/Sheet';
 import { toast } from '../components/Toast';
+import { useUnsaved } from '../components/Unsaved';
 import { db } from '../data/db';
 import {
   deleteChapter,
@@ -19,7 +20,7 @@ import { useStore } from '../data/store';
 import { formatWithYear, relativeDay, toDayKey } from '../domain/dates';
 import { progressOf } from '../domain/stats';
 import { subjectInfo, typeLabel, TYPES_BY_KIND } from '../domain/subjects';
-import type { Card, CardType, Chapter } from '../domain/types';
+import type { Card, CardType, Chapter, Course } from '../domain/types';
 import { goBack } from '../router';
 import { Missing } from './Subjects';
 
@@ -216,17 +217,24 @@ export function CoursePage({ id }: { id: string }) {
   const { courses, chapterById } = useStore();
   const course = courses.find((c) => c.id === id);
   const chapter = course && chapterById.get(course.chapterId);
-  const [title, setTitle] = useState(course?.title ?? '');
-  const [text, setText] = useState(course?.text ?? '');
-  const [deleting, setDeleting] = useState(false);
   if (!course || !chapter) return <Missing what="Cours introuvable" />;
+  return <CourseContent course={course} chapter={chapter} />;
+}
 
+function CourseContent({ course, chapter }: { course: Course; chapter: Chapter }) {
+  const { id } = course;
+  const back = `/chapitres/${chapter.id}`;
+  const [title, setTitle] = useState(course.title);
+  const [text, setText] = useState(course.text);
+  const [deleting, setDeleting] = useState(false);
   const changed = title !== course.title || text !== course.text;
+  const { onBack, question } = useUnsaved(changed, () => goBack(back));
   return (
     <Screen
       title={course.title}
-      back={`/chapitres/${chapter.id}`}
+      back={back}
       backLabel={chapter.name}
+      onBack={onBack}
       subject={chapter.subjectId}
       action={
         <IconButton icon="corbeille" label="Supprimer ce cours" onClick={() => setDeleting(true)} />
@@ -263,12 +271,13 @@ export function CoursePage({ id }: { id: string }) {
           onConfirm={() => {
             void deleteCourse(db, id);
             toast('Cours supprimé');
-            goBack(`/chapitres/${chapter.id}`);
+            goBack(back);
           }}
         >
           <p>Les fiches déjà créées à partir de ce cours restent dans le chapitre.</p>
         </Confirm>
       )}
+      {question}
     </Screen>
   );
 }

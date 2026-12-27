@@ -115,10 +115,11 @@ function WrittenCard({ item, card, today, retry, header, inputRef, onGrade }: Re
   const [result, setResult] = useState<CheckedAnswer | null>(null);
   const face = { card, subjectId: card.subjectId, direction: item.direction };
   const centered = card.type === 'vocabulaire' || card.type === 'conjugaison';
+  const toWrite = card.type === 'vocabulaire' ? 'question' : 'answer';
 
   const check = (text: string) => {
     inputRef.current?.blur();
-    const accepted = acceptedAnswers(card, card.type === 'vocabulaire' ? 'question' : 'answer');
+    const accepted = acceptedAnswers(card, toWrite);
     setResult(checkAnswer(text, accepted, { english: lang === 'en' }));
     window.scrollTo({ top: 0 });
   };
@@ -134,6 +135,10 @@ function WrittenCard({ item, card, today, retry, header, inputRef, onGrade }: Re
   if (result) {
     const answered = typed.trim() !== '';
     const verdict = VERDICTS[answered ? result.verdict : 'passe'];
+    const accents =
+      result.verdict === 'accent' ? <Accents typed={typed} expected={result.expected} /> : undefined;
+    // Si une autre réponse acceptée a été écrite, elle est montrée à part.
+    const isMain = result.expected === card[toWrite];
     return (
       <>
         <article className="index-card session-card">
@@ -149,17 +154,12 @@ function WrittenCard({ item, card, today, retry, header, inputRef, onGrade }: Re
                 Tu as écrit : <span lang={lang}>{typed.trim()}</span>
               </p>
             )}
-            {result.verdict === 'accent' && (
+            {accents && !isMain && (
               <p className="your-answer">
-                Avec les accents :{' '}
-                <strong lang={lang}>
-                  {markAccents(typed, result.expected).map((letter, index) =>
-                    letter.accent ? <mark key={index}>{letter.text}</mark> : letter.text,
-                  )}
-                </strong>
+                Avec les accents : <strong lang={lang}>{accents}</strong>
               </p>
             )}
-            <Answer {...face} />
+            <Answer {...face} marked={isMain ? accents : undefined} />
           </div>
         </article>
         <div className="session-actions">
@@ -235,6 +235,19 @@ function WrittenCard({ item, card, today, retry, header, inputRef, onGrade }: Re
         </Button>
       </form>
     </article>
+  );
+}
+
+/** La bonne réponse, avec les accents oubliés ou en trop mis en valeur. */
+function Accents({ typed, expected }: { typed: string; expected: string }) {
+  return markAccents(typed, expected).map(({ text, accent }, index) =>
+    accent ? (
+      <mark key={index} className="accent">
+        {text}
+      </mark>
+    ) : (
+      text
+    ),
   );
 }
 

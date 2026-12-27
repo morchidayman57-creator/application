@@ -279,7 +279,7 @@ function FirstSteps() {
         <li>Tu révises un peu chaque jour : l’appli choisit les bonnes cartes.</li>
       </ol>
       <div className="stack">
-        <ButtonLink to="/creer">Créer mes fiches</ButtonLink>
+        <ButtonLink to="/creer">Créer des fiches avec Claude</ButtonLink>
         <ButtonLink to="/matieres" look="discret">
           Je préfère les écrire moi-même
         </ButtonLink>

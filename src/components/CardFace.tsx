@@ -1,6 +1,7 @@
 /*
  * Le recto et le verso d'une fiche. Utilisés en séance, dans l'aperçu et dans l'éditeur.
  */
+import type { ReactNode } from 'react';
 import { BLANK, spokenText } from '../domain/cards';
 import { subjectInfo, usesLatex } from '../domain/subjects';
 import type { CardContent, Direction, SubjectId, Unit } from '../domain/types';
@@ -74,7 +75,7 @@ export function Question({ card, subjectId, direction = 'recto' }: FaceProps) {
 }
 
 /** La phrase à trous, avec un espace vide ou la réponse à la place des tirets. */
-function Sentence({ text, filled }: { text: string; filled?: string }) {
+function Sentence({ text, filled }: { text: string; filled?: ReactNode }) {
   const [before = '', ...after] = text.split(BLANK);
   if (after.length === 0) return text;
   return (
@@ -97,6 +98,8 @@ interface AnswerProps extends FaceProps {
   steps?: number;
   /** Masque le résultat tant que les étapes ne sont pas toutes affichées. */
   partial?: boolean;
+  /** La réponse écrite, avec ses accents mis en valeur, à la place du texte simple. */
+  marked?: ReactNode;
 }
 
 export function Answer({
@@ -105,6 +108,7 @@ export function Answer({
   direction = 'recto',
   steps = card.steps.length,
   partial = false,
+  marked,
 }: AnswerProps) {
   const { kind, lang } = subjectInfo(subjectId);
   const latex = usesLatex(kind);
@@ -114,7 +118,7 @@ export function Answer({
     return (
       <div className="face face-center">
         <p className="face-word" lang={direction === 'recto' ? undefined : lang}>
-          {direction === 'recto' ? frenchSpaces(card.answer) : card.question}
+          {direction === 'recto' ? frenchSpaces(card.answer) : (marked ?? card.question)}
         </p>
         {direction === 'verso' && (
           <>
@@ -136,11 +140,11 @@ export function Answer({
       <div className={`face ${card.type === 'conjugaison' ? 'face-center' : ''}`}>
         {card.type === 'trou' ? (
           <p className="face-text" lang={lang}>
-            <Sentence text={card.question} filled={card.answer} />
+            <Sentence text={card.question} filled={marked ?? card.answer} />
           </p>
         ) : (
           <p className={card.type === 'conjugaison' ? 'face-word' : 'face-text'} lang={lang}>
-            {card.answer}
+            {marked ?? card.answer}
           </p>
         )}
         <Accepted values={card.accepted} lang={lang} />

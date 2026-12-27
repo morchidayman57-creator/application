@@ -289,8 +289,8 @@
   vertical-align: -4px;
 }
 
-.draft-row {
-  background: var(--soft) !important;
+.home > main > .draft-row {
+  background: var(--soft);
   color: var(--on-soft);
 }
 .draft-row small,
@@ -458,7 +458,7 @@
   gap: 10px;
   margin-top: auto;
   margin-inline: -16px;
-  padding: 12px 16px calc(max(var(--safe-bottom) - 4px, 16px));
+  padding: 12px 16px max(var(--safe-bottom), 16px);
   background: var(--page);
   transition: background-color 0.25s;
 }
@@ -544,7 +544,7 @@
   color: var(--ink);
   font-size: calc(var(--fs) * 1.14);
 }
-.your-answer mark {
+mark.accent {
   padding: 1px 2px;
   border-radius: 4px;
   background: var(--warn-tint);

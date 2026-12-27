@@ -10,11 +10,14 @@ interface SheetProps {
 /** Un panneau qui monte du bas de l'écran, près du pouce. */
 export function Sheet({ title, onClose, children }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // Le titre plutôt que le premier bouton : aucune action n'est mise en avant à l'ouverture.
+    heading.current?.focus();
     return () => dialog?.close();
   }, []);
 
@@ -32,7 +35,9 @@ export function Sheet({ title, onClose, children }: SheetProps) {
       }}
     >
       <div className="sheet-content">
-        <h2 id={titleId}>{title}</h2>
+        <h2 ref={heading} id={titleId} tabIndex={-1}>
+          {title}
+        </h2>
         {children}
       </div>
     </dialog>

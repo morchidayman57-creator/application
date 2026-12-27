@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -25,6 +26,8 @@ interface TextFieldProps {
   math?: SubjectKind;
   /** Le champ ne contient qu'une formule : pas besoin de signes $. */
   formula?: boolean;
+  /** Le clavier ne doit rien corriger tout seul. */
+  exact?: boolean;
   labelHidden?: boolean;
   /** Bouton placé à droite du champ. */
   aside?: ReactNode;
@@ -43,14 +46,16 @@ export function TextField({
   lang,
   math,
   formula = false,
+  exact = false,
   labelHidden = false,
   aside,
   long = false,
 }: TextFieldProps) {
   const id = useId();
   const ref = useRef<HTMLTextAreaElement>(null);
-  const [focused, setFocused] = useState(false);
+  const [barShown, setBarShown] = useState(false);
   const foreign = lang !== undefined;
+  const asTyped = exact || foreign || math !== undefined;
 
   useLayoutEffect(() => {
     const area = ref.current;
@@ -58,6 +63,18 @@ export function TextField({
     area.style.height = 'auto';
     area.style.height = `${area.scrollHeight + area.offsetHeight - area.clientHeight}px`;
   }, [value]);
+
+  // La barre reste en place jusqu'à ce qu'un autre champ soit touché. Si elle disparaissait dès que
+  // l'on quitte celui-ci, le bouton que l'on est en train de toucher se déplacerait sous le doigt.
+  useEffect(() => {
+    if (!barShown) return;
+    const onFocusIn = ({ target }: FocusEvent) => {
+      if (target === ref.current || !(target instanceof Element)) return;
+      if (target.matches('input, textarea, select')) setBarShown(false);
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, [barShown]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || multiline || event.nativeEvent.isComposing) return;
@@ -86,18 +103,17 @@ export function TextField({
           aria-describedby={hint ? `${id}-hint` : undefined}
           enterKeyHint={multiline ? undefined : 'done'}
           autoCapitalize={foreign || formula ? 'none' : 'sentences'}
-          autoCorrect={foreign || math ? 'off' : 'on'}
-          spellCheck={!foreign && !math}
+          autoCorrect={asTyped ? 'off' : 'on'}
+          spellCheck={!asTyped}
           onChange={(event) =>
             onChange(multiline ? event.target.value : event.target.value.replace(/\n+/g, ' '))
           }
           onKeyDown={onKeyDown}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={math && (() => setBarShown(true))}
         />
         {aside}
       </div>
-      {math && focused && (
+      {math && barShown && (
         <MathBar
           kind={math}
           onInsert={(snippet) => {

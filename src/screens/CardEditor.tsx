@@ -6,6 +6,7 @@ import { Notices } from '../components/Notices';
 import { Screen } from '../components/Screen';
 import { Confirm } from '../components/Sheet';
 import { toast } from '../components/Toast';
+import { useUnsaved } from '../components/Unsaved';
 import { db } from '../data/db';
 import { addCards, deleteCard, updateCard } from '../data/repo';
 import { useStore } from '../data/store';
@@ -49,6 +50,17 @@ function EditCard({ card }: { card: Card }) {
   );
 }
 
+/** Ce qui empêche d'enregistrer : montré après un premier essai, puis tenu à jour à chaque lettre. */
+function useProblems(card: CardContent, latex: boolean) {
+  const [asked, setAsked] = useState(false);
+  const { problems } = checkCard(card, latex);
+  const isReady = () => {
+    setAsked(problems.length > 0);
+    return problems.length === 0;
+  };
+  return { problems: asked ? problems : [], isReady };
+}
+
 interface EditContentProps {
   content: CardContent;
   subjectId: SubjectId;
@@ -71,15 +83,14 @@ export function EditContent({
   const latex = usesLatex(kind);
   const [start] = useState(() => plainCard(saved, latex));
   const [content, setContent] = useState(start);
-  const [problems, setProblems] = useState<string[]>([]);
-  const [asking, setAsking] = useState<'supprimer' | 'quitter' | null>(null);
+  const tidy = tidyCard(content, latex);
+  const { problems, isReady } = useProblems(tidy, latex);
+  const [deleting, setDeleting] = useState(false);
   const changed = JSON.stringify(content) !== JSON.stringify(start);
+  const { onBack, question } = useUnsaved(changed, () => goBack(back));
 
   const save = async () => {
-    const tidy = tidyCard(content, latex);
-    const check = checkCard(tidy, latex);
-    setProblems(check.problems);
-    if (check.problems.length > 0) return;
+    if (!isReady()) return;
     await onSave(tidy);
     goBack(back);
   };
@@ -89,13 +100,13 @@ export function EditContent({
       title={typeLabel(content.type, kind)}
       back={back}
       backLabel={backLabel}
-      onBack={changed ? () => setAsking('quitter') : undefined}
+      onBack={onBack}
       subject={subjectId}
       action={
         <IconButton
           icon="corbeille"
           label="Supprimer cette fiche"
-          onClick={() => setAsking('supprimer')}
+          onClick={() => setDeleting(true)}
         />
       }
       footer={
@@ -109,11 +120,11 @@ export function EditContent({
     >
       <CardForm content={content} subjectId={subjectId} onChange={setContent} />
       <CardPreview content={content} subjectId={subjectId} />
-      {asking === 'supprimer' && (
+      {deleting && (
         <Confirm
           title="Supprimer cette fiche ?"
           confirm="Supprimer la fiche"
-          onClose={() => setAsking(null)}
+          onClose={() => setDeleting(false)}
           onConfirm={() => {
             onDelete();
             goBack(back);
@@ -122,23 +133,8 @@ export function EditContent({
           <p>On ne peut pas revenir en arrière.</p>
         </Confirm>
       )}
-      {asking === 'quitter' && (
-        <ConfirmLeaving onLeave={() => goBack(back)} onClose={() => setAsking(null)} />
-      )}
+      {question}
     </Screen>
-  );
-}
-
-function ConfirmLeaving({ onLeave, onClose }: { onLeave: () => void; onClose: () => void }) {
-  return (
-    <Confirm
-      title="Quitter sans enregistrer ?"
-      confirm="Quitter sans enregistrer"
-      onClose={onClose}
-      onConfirm={onLeave}
-    >
-      <p>Ce que tu viens d’écrire sera perdu.</p>
-    </Confirm>
   );
 }
 
@@ -181,20 +177,19 @@ function ChooseType({ chapter }: { chapter: Chapter }) {
 }
 
 function NewCard({ chapter, type }: { chapter: Chapter; type: CardType }) {
-  const [content, setContent] = useState(() => emptyContent(type));
-  const [problems, setProblems] = useState<string[]>([]);
-  const [start, setStart] = useState(content);
-  const [leaving, setLeaving] = useState(false);
   const { kind } = subjectInfo(chapter.subjectId);
   const latex = usesLatex(kind);
+  const [content, setContent] = useState(() => emptyContent(type));
+  const tidy = tidyCard(content, latex);
+  const { problems, isReady } = useProblems(tidy, latex);
+  const [start, setStart] = useState(content);
   const back = `/chapitres/${chapter.id}`;
-  const showTypes = () => navigate(`${back}/nouvelle`, { replace: true });
+  const { onBack, question } = useUnsaved(content !== start, () =>
+    navigate(`${back}/nouvelle`, { replace: true }),
+  );
 
   const save = async (another: boolean) => {
-    const tidy = tidyCard(content, latex);
-    const check = checkCard(tidy, latex);
-    setProblems(check.problems);
-    if (check.problems.length > 0) return;
+    if (!isReady()) return;
     await addCards(db, chapter, [tidy]);
     protectStorage();
     toast('Fiche enregistrée');
@@ -215,7 +210,7 @@ function NewCard({ chapter, type }: { chapter: Chapter; type: CardType }) {
       title={typeLabel(type, kind)}
       back={back}
       backLabel="Types de fiches"
-      onBack={() => (content === start ? showTypes() : setLeaving(true))}
+      onBack={onBack}
       subject={chapter.subjectId}
       footer={
         <>
@@ -231,7 +226,7 @@ function NewCard({ chapter, type }: { chapter: Chapter; type: CardType }) {
     >
       <CardForm content={content} subjectId={chapter.subjectId} onChange={setContent} />
       <CardPreview content={content} subjectId={chapter.subjectId} />
-      {leaving && <ConfirmLeaving onLeave={showTypes} onClose={() => setLeaving(false)} />}
+      {question}
     </Screen>
   );
 }

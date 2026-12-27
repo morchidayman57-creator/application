@@ -8,11 +8,13 @@ import {
   addQuiz,
   deleteCard,
   deleteChapter,
+  getDraft,
   getSettings,
   prepare,
   readAll,
   recordReview,
   replaceAll,
+  saveDeck,
   saveDraft,
   setExamDate,
   setExamMode,
@@ -90,6 +92,32 @@ describe('base de données', () => {
     await fill();
     expect(await db.cards.count()).toBe(3);
     expect(await db.items.count()).toBe(4);
+  });
+
+  it('enregistre d’un coup le chapitre, le cours et les fiches préparées par Claude', async () => {
+    await saveDraft(db, { course: 'brouillon' });
+    const deck = {
+      subjectId: 'maths' as const,
+      chapterId: null,
+      newChapter: ' Second degré ',
+      course: 'Le cours',
+      courseTitle: 'Leçon 1',
+      contents: [content({ question: 'A' }), content({ question: 'B' })],
+    };
+    const chapterId = await saveDeck(db, deck);
+    expect(await db.chapters.get(chapterId)).toMatchObject({ name: 'Second degré', subjectId: 'maths' });
+    expect((await db.courses.toArray()).map((c) => c.text)).toEqual(['Le cours']);
+    expect(await getDraft(db)).toBeUndefined();
+
+    // Une deuxième fois, dans le même chapitre, avec un cours déjà enregistré.
+    const contents = [content({ question: 'C' })];
+    expect(await saveDeck(db, { ...deck, chapterId, course: '', contents })).toBe(chapterId);
+    expect(await db.chapters.count()).toBe(1);
+    expect(await db.courses.count()).toBe(1);
+    const cards = await db.cards.orderBy('chapterId').toArray();
+    const inOrder = cards.sort((a, b) => a.createdAt - b.createdAt).map((c) => c.question);
+    expect(inOrder).toEqual(['A', 'B', 'C']);
+    expect(await db.items.count()).toBe(3);
   });
 
   it('enregistre une réponse puis l’annule sans laisser de trace', async () => {
