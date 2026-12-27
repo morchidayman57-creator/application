@@ -1,0 +1,9 @@
+node_modules
+dist
+dev-dist
+*.local
+.DS_Store
+
+# Tes sauvegardes contiennent tes cours : elles ne doivent jamais partir sur GitHub.
+mes-revisions-*.json
+sauvegarde*/
