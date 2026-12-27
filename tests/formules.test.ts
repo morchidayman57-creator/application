@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  formatEquation,
   formulaProblems,
   isLatexCommand,
   renderFormula,
   splitMath,
-  wrapBareLatex,
 } from '../src/domain/formulas';
 
 const tex = String.raw;
@@ -49,6 +47,18 @@ describe('formules', () => {
     expect(list.ok && list.html).not.toContain('{,}');
   });
 
+  it('ne perd pas le signe %, même sans barre oblique', () => {
+    for (const formula of ['t = 20 %', tex`t = 20\ \%`, tex`\frac{25}{100} = 25 % \text{ du total}`]) {
+      const rendered = renderFormula(formula, false);
+      expect(rendered.ok && visible(rendered.html), formula).toContain('%');
+    }
+  });
+
+  it('accepte les symboles écrits sans code', () => {
+    const rendered = renderFormula('Δt ≥ 3 µ × π, x ∈ ℝ', false);
+    expect(rendered.ok && visible(rendered.html)).toBe('Δt≥3μ×π,x∈R');
+  });
+
   it('sépare le texte et les formules', () => {
     expect(splitMath('Si $a>0$, alors $$b=1$$ fin')).toEqual([
       { kind: 'text', value: 'Si ' },
@@ -85,21 +95,6 @@ describe('formules', () => {
   it('reconnaît les commandes LaTeX', () => {
     expect(['frac', 'times', 'theta', 'neq', 'right', 'ce'].every(isLatexCommand)).toBe(true);
     expect(['nune', 'table', 'racine', 'fin'].some(isLatexCommand)).toBe(false);
-  });
-
-  it('met en forme une équation chimique tapée simplement', () => {
-    expect(formatEquation('CH4 + 2 O2 -> CO2 + 2 H2O')).toBe(
-      tex`$\ce{CH4 + 2 O2 -> CO2 + 2 H2O}$`,
-    );
-    expect(formatEquation('Fe³⁺ + 3 HO⁻ → Fe(OH)₃')).toBe(tex`$\ce{Fe^3+ + 3 HO^- -> Fe(OH)3}$`);
-    expect(formatEquation(tex`$\ce{H2O}$`)).toBe(tex`$\ce{H2O}$`);
-    expect(formatEquation('Une phrase')).toBe('Une phrase');
-  });
-
-  it('ajoute les signes $ oubliés autour d’une formule seule, pas autour d’une phrase', () => {
-    expect(wrapBareLatex(tex`\frac{a}{b} = 2`)).toBe(tex`$\frac{a}{b} = 2$`);
-    expect(wrapBareLatex(tex`On calcule \frac{a}{b}`)).toBe(tex`On calcule \frac{a}{b}`);
-    expect(wrapBareLatex('Pas de formule')).toBe('Pas de formule');
   });
 
   it('le rendu contient bien les symboles attendus', () => {

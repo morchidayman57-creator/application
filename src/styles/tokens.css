@@ -1,0 +1,167 @@
+:root {
+  color-scheme: light;
+
+  /* Fond, feuilles et encre */
+  --paper: #f5f7fd;
+  --page: var(--paper);
+  --sheet: #ffffff;
+  --ink: #1f2747;
+  --ink-2: #5a6285;
+  --line: #dde2f1;
+  --field-line: #8790b5;
+  --press: #edf0fa;
+
+  /* L'encre bleue des boutons */
+  --action: #26336b;
+  --action-press: #1a2450;
+  --on-action: #ffffff;
+  --soft: #e6eaf8;
+  --soft-press: #d8def3;
+  --on-soft: #26336b;
+
+  /* Le cahier : grands carreaux, marge et stylo rouge */
+  --rule: #dfe6f8;
+  --rule-strong: #bccaee;
+  --margin-line: #f0a5b2;
+  --red-pen: #c42b45;
+
+  /* Juste, presque juste, faux */
+  --good: #12663b;
+  --good-tint: #dff5e8;
+  --good-line: #6dbd8f;
+  --warn: #7a4f00;
+  --warn-tint: #fff1cc;
+  --warn-line: #dcae45;
+  --bad: #a3231b;
+  --bad-tint: #fde7e5;
+  --bad-line: #e39a94;
+  --easy: #1d4a9a;
+  --easy-tint: #e1ebff;
+
+  --shadow: 0 1px 2px rgb(38 51 107 / 0.07), 0 10px 28px -14px rgb(38 51 107 / 0.28);
+
+  /* Taille du texte : suit le réglage de l'iPhone, dans des limites raisonnables. */
+  --fs: clamp(15px, 0.9412rem, 22px);
+  --fs-small: calc(var(--fs) * 0.86);
+  --fs-large: calc(var(--fs) * 1.12);
+
+  --font: Lexend, -apple-system, system-ui, sans-serif;
+  --cursive: 'Playwrite FR Trad', 'Snell Roundhand', cursive;
+
+  --edge: 20px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --tabs: 58px;
+}
+
+[data-subject='maths'] {
+  --s: #2a62c4;
+  --s-mid: #93b4ec;
+  --s-soft: #dfe8f9;
+  --s-tint: #e4edfc;
+  --s-ink: #1d4a9a;
+}
+[data-subject='physique-chimie'] {
+  --s: #007350;
+  --s-mid: #7cc0a7;
+  --s-soft: #d8ede5;
+  --s-tint: #ddf3ea;
+  --s-ink: #005a3e;
+}
+[data-subject='espagnol'] {
+  --s: #c4640f;
+  --s-mid: #e8b182;
+  --s-soft: #f8e5d5;
+  --s-tint: #fcebdc;
+  --s-ink: #8a4306;
+}
+[data-subject='anglais'] {
+  --s: #d24d8d;
+  --s-mid: #eba7c8;
+  --s-soft: #f9e0ec;
+  --s-tint: #fbe6f0;
+  --s-ink: #9b2c62;
+}
+
+/* En séance, toute la page prend la teinte de la matière. */
+body[data-subject] {
+  --page: var(--s-tint);
+}
+
+:root[data-theme='sombre'] {
+  color-scheme: dark;
+
+  --paper: #12162a;
+  --sheet: #1d2344;
+  --ink: #e8ebfa;
+  --ink-2: #a9b1d3;
+  --line: #303861;
+  --field-line: #747ea9;
+  --press: #262d55;
+
+  --action: #dde3ff;
+  --action-press: #bcc6f5;
+  --on-action: #1a2148;
+  --soft: #2b335f;
+  --soft-press: #374074;
+  --on-soft: #dde3ff;
+
+  --rule: #1d2342;
+  --rule-strong: #303a68;
+  --margin-line: #7d3f51;
+  --red-pen: #ff97a5;
+
+  --good: #a5e8c3;
+  --good-tint: #183f2e;
+  --good-line: #3f8a64;
+  --warn: #ffdd94;
+  --warn-tint: #453819;
+  --warn-line: #94762f;
+  --bad: #ffc4bd;
+  --bad-tint: #4c252b;
+  --bad-line: #a3545a;
+  --easy: #b5cdfb;
+  --easy-tint: #24346a;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -14px rgb(0 0 0 / 0.6);
+}
+
+[data-theme='sombre'] [data-subject='maths'] {
+  --s: #6795ec;
+  --s-mid: #3e5a9b;
+  --s-soft: #2a3565;
+  --s-tint: #26356a;
+  --s-ink: #b5cdfb;
+  --s-page: #141b38;
+}
+[data-theme='sombre'] [data-subject='physique-chimie'] {
+  --s: #2f9e79;
+  --s-mid: #22634f;
+  --s-soft: #213c48;
+  --s-tint: #17433b;
+  --s-ink: #8fdcbf;
+  --s-page: #10242a;
+}
+[data-theme='sombre'] [data-subject='espagnol'] {
+  --s: #d9822f;
+  --s-mid: #855227;
+  --s-soft: #3b3340;
+  --s-tint: #4a3520;
+  --s-ink: #f5be8b;
+  --s-page: #251d1f;
+}
+[data-theme='sombre'] [data-subject='anglais'] {
+  --s: #df76a6;
+  --s-mid: #8a486d;
+  --s-soft: #3b2f55;
+  --s-tint: #4c2a50;
+  --s-ink: #f8b4d2;
+  --s-page: #241a30;
+}
+
+/* La nuit, une page entièrement teintée serait trop claire. */
+[data-theme='sombre'] body[data-subject] {
+  --page: var(--s-page);
+}

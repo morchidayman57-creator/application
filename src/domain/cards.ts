@@ -7,7 +7,7 @@ export const BLANK = '___';
 export function emptyContent(type: CardType): CardContent {
   return {
     type,
-    question: type === 'trou' ? `${BLANK} ` : '',
+    question: '',
     answer: '',
     accepted: [],
     distractors: type === 'qcm' ? ['', '', ''] : [],
@@ -95,6 +95,19 @@ export function spokenText(card: CardContent): string | null {
 /** « el coche / el carro » → « el coche » */
 function firstVariant(text: string): string {
   return (text.split('/')[0] ?? text).trim();
+}
+
+/**
+ * Repère le trou d'une phrase, même s'il est écrit avec des points ou un autre nombre de
+ * tirets. Dans une phrase entière, cache le mot manquant.
+ */
+export function withBlank(sentence: string, answer: string): string {
+  const blank = /_{2,}|…|\.{3,}|\[\s*\]|\(\s*\)/;
+  if (blank.test(sentence)) return sentence.replace(blank, () => BLANK);
+  if (!answer) return sentence;
+  const word = answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const whole = new RegExp(`(^|[^\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, 'iu');
+  return sentence.replace(whole, (_match, before: string) => before + BLANK);
 }
 
 export function fillBlank(sentence: string, answer: string): string {

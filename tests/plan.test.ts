@@ -146,6 +146,13 @@ describe('contrôle bientôt', () => {
     expect(Math.max(...counts)).toBeLessThanOrEqual(15);
   });
 
+  it('étale aussi un petit chapitre, sans journée vide ni journée chargée', () => {
+    expect(simulate(freshItems(11), exam(9)).counts).toEqual([2, 4, 4, 4, 4, 3, 3, 2, 2]);
+    expect(simulate(freshItems(20), exam(14)).counts).toEqual([
+      2, 4, 4, 4, 4, 4, 4, 6, 6, 6, 6, 4, 3, 3,
+    ]);
+  });
+
   it('montre chaque carte avant le contrôle, et la revoit pendant le dernier tour', () => {
     for (const days of [1, 2, 3, 4, 5, 7, 10, 14, 21, 40]) {
       const target = exam(days);

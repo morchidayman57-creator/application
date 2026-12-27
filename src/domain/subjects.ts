@@ -46,7 +46,7 @@ const BY_ID = new Map(SUBJECTS.map((s) => [s.id, s]));
 
 export function subjectInfo(id: SubjectId): SubjectInfo {
   const info = BY_ID.get(id);
-  if (!info) throw new Error(`Matière inconnue : ${id}`);
+  if (!info) throw new Error(`Matière inconnue : ${id}`);
   return info;
 }
 

@@ -17,8 +17,11 @@ import { addDays, daysBetween } from './dates';
 import { review } from './sm2';
 import type { Chapter, DayKey, Item, JournalEntry, SubjectId, SubjectState } from './types';
 
-/** Avant un contrôle, on découvre au moins ce nombre de cartes par jour, tant qu'il en reste. */
-export const MIN_NEW_PER_DAY_BEFORE_EXAM = 5;
+/**
+ * Avant un contrôle, on découvre au moins ce nombre de cartes par jour, tant qu'il en reste.
+ * Petit, il étale bien les cartes ; à 1, un court chapitre serait découvert trop tard.
+ */
+export const MIN_NEW_PER_DAY_BEFORE_EXAM = 2;
 
 export interface Exam {
   subjectId: SubjectId;

@@ -33,3 +33,10 @@ export function answerCurrent(session: Session, success: boolean): Session {
   const again: QueueEntry = { itemId: current.itemId, retry: true };
   return { ...session, queue: [...rest.slice(0, RETRY_GAP), again, ...rest.slice(RETRY_GAP)] };
 }
+
+/** Retire une carte supprimée pendant la séance. */
+export function dropCard(session: Session, itemId: string): Session {
+  const queue = session.queue.filter((entry) => entry.itemId !== itemId);
+  if (queue.length === session.queue.length) return session;
+  return { ...session, queue, total: session.total - 1 };
+}

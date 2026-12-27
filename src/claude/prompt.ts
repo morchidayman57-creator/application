@@ -287,6 +287,17 @@ export function exampleReply(subjectId: SubjectId): string {
   return JSON.stringify({ fiches: guide.types.map((t) => t.example), qcm: [guide.quiz] }, null, 2);
 }
 
+/** Dernière ligne de la demande : permet de reconnaître une demande collée à la place de la réponse. */
+export const END_OF_REQUEST = 'Fin de ma demande.';
+const START_OF_REQUEST = 'Voici mon cours. Matière :';
+
+/** Enlève la demande si elle a été copiée avec la réponse, ou à sa place. */
+export function withoutRequest(text: string): string {
+  const end = text.lastIndexOf(END_OF_REQUEST);
+  if (end >= 0) return text.slice(end + END_OF_REQUEST.length);
+  return text.includes(START_OF_REQUEST) ? '' : text;
+}
+
 export interface PromptInput {
   subjectId: SubjectId;
   chapterName: string;
@@ -299,9 +310,12 @@ export function buildPrompt({ subjectId, chapterName, course }: PromptInput): st
   const latex = info.kind !== 'langue';
   const bullet = (lines: string[]) => lines.map((line) => `- ${line}`).join('\n');
   // Le cours ne doit pas pouvoir refermer la balise qui l'entoure.
-  const text = course.trim().replace(/<\/(cours)>/gi, '< /$1>');
+  const text = course
+    .trim()
+    .replace(/<\/(cours)>/gi, '< /$1>')
+    .replaceAll(END_OF_REQUEST, '');
 
-  return `Voici mon cours. Matière : ${info.name}. Chapitre : ${chapterName.trim()}.
+  return `${START_OF_REQUEST} ${info.name}. Chapitre : ${chapterName.trim()}.
 
 <cours>
 ${text}
@@ -335,5 +349,7 @@ Exemple de forme (remplace tout le contenu par celui de mon cours) :
 \`\`\`json
 ${exampleReply(subjectId)}
 \`\`\`
+
+${END_OF_REQUEST}
 `;
 }

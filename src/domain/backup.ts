@@ -137,7 +137,7 @@ const object =
     if (!isObject(value)) throw new FormatError(path);
     const result = {} as T;
     for (const key of Object.keys(shape) as (keyof T & string)[]) {
-      result[key] = shape[key](value[key], `${path}, champ « ${key} »`);
+      result[key] = shape[key](value[key], `${path}, champ « ${key} »`);
     }
     return result;
   };

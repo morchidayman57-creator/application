@@ -204,8 +204,8 @@ describe('sauvegarde', () => {
     expect(message('{"autre":"fichier"}')).toContain('n’est pas une sauvegarde de Mes révisions');
     expect(message('[]')).toContain('n’est pas une sauvegarde');
     expect(message(text.replace('"version":1', '"version":2'))).toContain('plus récente');
-    expect(message(text.replace(`"date":"${TODAY}"`, '"date":"hier"'))).toContain('champ « date »');
-    expect(message(text.replace('"ease":2.5', '"ease":"facile"'))).toContain('champ « ease »');
+    expect(message(text.replace(`"date":"${TODAY}"`, '"date":"hier"'))).toContain('champ « date »');
+    expect(message(text.replace('"ease":2.5', '"ease":"facile"'))).toContain('champ « ease »');
     expect(message('pas du JSON')).toContain('Rien n’a été modifié');
   });
 

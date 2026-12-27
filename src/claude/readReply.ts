@@ -2,21 +2,27 @@
  * Transforme la réponse de Claude en fiches, en vérifiant chaque champ.
  * Une fiche incomplète n'est pas jetée : elle est signalée dans l'aperçu, à compléter.
  */
-import { BLANK, emptyContent, hasSteps } from '../domain/cards';
-import { formatEquation, wrapBareLatex } from '../domain/formulas';
+import { emptyContent, hasSteps } from '../domain/cards';
 import { TYPES_BY_KIND, usesLatex } from '../domain/subjects';
 import type { CardContent, CardType, SubjectKind, Unit } from '../domain/types';
+import { tidyCard } from '../domain/validate';
 import { JsonError, parseLenientJson } from './lenientJson';
+import { withoutRequest } from './prompt';
 
 export type Reply =
   | { ok: true; cards: CardContent[]; incomplete: boolean; repairs: number }
   | { ok: false; message: string };
 
 const NOTHING_FOUND =
-  'Je ne trouve pas de fiches dans ce texte. Dans Claude, touche le bouton « Copier » du bloc de code, puis colle ici toute la réponse.';
+  'Je ne trouve pas de fiches dans ce texte. Dans Claude, touche le bouton « Copier » du bloc de code, puis colle ici toute la réponse.';
 
-export function readReply(text: string, kind: SubjectKind): Reply {
-  if (!text.trim()) return { ok: false, message: 'Colle d’abord la réponse de Claude.' };
+const REQUEST_PASTED =
+  'Tu as collé la demande, pas la réponse. Dans Claude, touche le bouton « Copier » du bloc de code qu’il a écrit, puis reviens la coller ici.';
+
+export function readReply(pasted: string, kind: SubjectKind): Reply {
+  if (!pasted.trim()) return { ok: false, message: 'Colle d’abord la réponse de Claude.' };
+  const text = withoutRequest(pasted);
+  if (!text.trim()) return { ok: false, message: REQUEST_PASTED };
 
   const cards: CardContent[] = [];
   let incomplete = false;
@@ -36,7 +42,7 @@ export function readReply(text: string, kind: SubjectKind): Reply {
     return {
       ok: false,
       message: damaged
-        ? 'La réponse contient une erreur qui m’empêche de la lire. Demande à Claude : « Redonne-moi le JSON complet et valide », puis colle sa nouvelle réponse.'
+        ? 'La réponse contient une erreur qui m’empêche de la lire. Demande à Claude : « Redonne-moi le JSON complet et valide », puis colle sa nouvelle réponse.'
         : NOTHING_FOUND,
     };
   }
@@ -141,10 +147,9 @@ function typeFor(fields: Fields, kind: SubjectKind): CardType {
 
 function toCard(fields: Fields, kind: SubjectKind, forced?: CardType): CardContent | null {
   const type = forced ?? typeFor(fields, kind);
-  const latex = usesLatex(kind);
   const text = (...names: string[]) => {
     for (const name of names) {
-      const value = clean(asText(fields.get(name)), latex);
+      const value = clean(asText(fields.get(name)));
       if (value) return value;
     }
     return '';
@@ -152,7 +157,7 @@ function toCard(fields: Fields, kind: SubjectKind, forced?: CardType): CardConte
   const list = (name: string) => {
     const value = fields.get(name);
     const values = Array.isArray(value) ? value : value === undefined || value === '' ? [] : [value];
-    return values.map((entry) => clean(asText(entry), latex)).filter(Boolean);
+    return values.map((entry) => clean(asText(entry))).filter(Boolean);
   };
 
   const card: CardContent = {
@@ -176,37 +181,27 @@ function toCard(fields: Fields, kind: SubjectKind, forced?: CardType): CardConte
     card.tense = text('temps');
     card.person = text('personne');
   } else if (type === 'trou') {
-    card.question = withBlank(text('phrase', 'question'), text('reponse'));
+    card.question = text('phrase', 'question');
     card.answer = text('reponse');
     card.note = text('traduction', 'explication');
   } else if (type === 'formule') {
-    card.units = unitsFrom(fields.get('unites'), latex);
-  } else if (type === 'equation') {
-    card.answer = formatEquation(card.answer);
+    card.units = unitsFrom(fields.get('unites'));
   } else if (type === 'qcm') {
     card.answer = text('bonne_reponse', 'reponse');
     card.distractors = [...new Set(list('mauvaises_reponses'))].filter((d) => d !== card.answer);
   }
 
   const isEmpty = !card.question && !card.answer && card.steps.length === 0;
-  return isEmpty ? null : card;
+  return isEmpty ? null : tidyCard(card, usesLatex(kind));
 }
 
-/** Repère le trou, même s'il est écrit avec des points ou un autre nombre de tirets. */
-function withBlank(sentence: string, answer: string): string {
-  const blank = /_{2,}|…|\.{3,}|\[\s*\]|\(\s*\)/;
-  if (blank.test(sentence)) return sentence.replace(blank, BLANK);
-  return answer && sentence.includes(answer) ? sentence.replace(answer, BLANK) : sentence;
-}
-
-function unitsFrom(value: unknown, latex: boolean): Unit[] {
+function unitsFrom(value: unknown): Unit[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry) => {
     const fields = fieldsOf(entry);
     if (!fields) return [];
-    const read = (name: string) => clean(asText(fields.get(name)), latex);
-    const unit = { symbol: read('symbole'), quantity: read('grandeur'), unit: read('unite') };
-    return unit.symbol || unit.quantity || unit.unit ? [unit] : [];
+    const read = (name: string) => clean(asText(fields.get(name)));
+    return [{ symbol: read('symbole'), quantity: read('grandeur'), unit: read('unite') }];
   });
 }
 
@@ -216,13 +211,12 @@ function asText(value: unknown): string {
   return '';
 }
 
-function clean(value: string, latex: boolean): string {
-  const text = value
+function clean(value: string): string {
+  return value
     .normalize('NFC')
     .replace(/\r\n?/g, '\n')
     .replace(/\t/g, ' ')
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return latex ? wrapBareLatex(text) : text;
 }

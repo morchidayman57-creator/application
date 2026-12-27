@@ -166,12 +166,13 @@ export async function addCards(
   return db.transaction('rw', db.cards, db.items, async () => {
     const now = Date.now();
     const cards = contents.map(
-      (content): Card => ({
+      (content, index): Card => ({
         ...content,
         id: newId(),
         subjectId: chapter.subjectId,
         chapterId: chapter.id,
-        createdAt: now,
+        // Une milliseconde d'écart : les listes gardent ainsi l'ordre du cours.
+        createdAt: now + index,
         updatedAt: now,
       }),
     );
@@ -179,6 +180,30 @@ export async function addCards(
     await db.cards.bulkAdd(cards);
     await db.items.bulkAdd(items);
     return cards;
+  });
+}
+
+export interface Deck {
+  subjectId: SubjectId;
+  /** Chapitre existant, ou null pour en créer un avec le nom `newChapter`. */
+  chapterId: string | null;
+  newChapter: string;
+  /** Texte du cours à garder avec le chapitre ; vide s'il est déjà enregistré. */
+  course: string;
+  courseTitle: string;
+  contents: readonly CardContent[];
+}
+
+/** Enregistre en une fois le chapitre, le cours et les fiches proposées par Claude. */
+export async function saveDeck(db: RevisionDb, deck: Deck): Promise<string> {
+  const tables = [db.chapters, db.courses, db.cards, db.items, db.values];
+  return db.transaction('rw', tables, async () => {
+    const known = deck.chapterId ? await db.chapters.get(deck.chapterId) : undefined;
+    const chapter = known ?? (await addChapter(db, deck.subjectId, deck.newChapter));
+    if (deck.course.trim()) await addCourse(db, chapter.id, deck.course.trim(), deck.courseTitle);
+    await addCards(db, chapter, deck.contents);
+    await clearDraft(db);
+    return chapter.id;
   });
 }
 

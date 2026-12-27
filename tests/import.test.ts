@@ -181,6 +181,17 @@ describe('lecture de la réponse', () => {
     expect(message('{"fiches": [ {"question" "réponse"} ]}')).toContain('JSON complet et valide');
   });
 
+  it('reconnaît la demande collée à la place de la réponse', () => {
+    const prompt = buildPrompt({ subjectId: 'maths', chapterName: 'x', course: 'MON COURS' });
+    for (const pasted of [prompt, prompt.slice(0, 900)]) {
+      const reply = readReply(pasted, 'maths');
+      expect(reply.ok ? '' : reply.message).toContain('la demande, pas la réponse');
+    }
+    // Toute la conversation copiée d'un coup : seule la réponse compte.
+    const both = cards(`${prompt}\n${oneCard('la réponse')}`);
+    expect(both.map((card) => card.answer)).toEqual(['la réponse']);
+  });
+
   it('signale une fiche incomplète au lieu de la jeter', () => {
     const [card] = cards('{"fiches":[{"type":"formule","question":"Aire du disque ?"}]}');
     expect(checkCard(card!, true).problems).toEqual(['Il manque la réponse.']);

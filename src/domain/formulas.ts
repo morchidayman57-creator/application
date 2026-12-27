@@ -59,13 +59,21 @@ function findClosing(source: string, from: number, close: string): number {
   return -1;
 }
 
-/**
- * En français, la virgule sépare les décimales. Sans accolades, KaTeX ajouterait une
- * espace après elle, comme dans une liste : « 3, 14 » au lieu de « 3,14 ».
- */
-function frenchDecimals(tex: string): string {
+export const NUMBER_SETS: Record<string, string> = { ℕ: 'N', ℤ: 'Z', ℚ: 'Q', ℝ: 'R', ℂ: 'C' };
+
+/** Adapte la formule à KaTeX, sans rien demander à l'utilisatrice. */
+function prepare(tex: string): string {
   if (/\\(?:ce|pu)\b/.test(tex)) return tex;
-  return tex.replace(/(\d),(?=\d)/g, '$1{,}');
+  return (
+    tex
+      // En français, la virgule sépare les décimales. Sans accolades, KaTeX ajouterait une
+      // espace après elle, comme dans une liste : « 3, 14 » au lieu de « 3,14 ».
+      .replace(/(\d),(?=\d)/g, '$1{,}')
+      // En LaTeX, un signe % seul disparaîtrait avec tout ce qui le suit.
+      .replace(/\\.|%/g, (part) => (part === '%' ? '\\%' : part))
+      .replace(/[ℕℤℚℝℂ]/g, (set) => `\\mathbb{${NUMBER_SETS[set]}}`)
+      .replace(/µ/g, 'μ')
+  );
 }
 
 export type Rendered = { ok: true; html: string } | { ok: false; error: string };
@@ -79,7 +87,7 @@ export function renderFormula(tex: string, display: boolean): Rendered {
 
   let result: Rendered;
   try {
-    const html = katex.renderToString(frenchDecimals(tex), {
+    const html = katex.renderToString(prepare(tex), {
       displayMode: display,
       throwOnError: true,
       strict: 'ignore',
@@ -108,7 +116,10 @@ export function isLatexCommand(name: string): boolean {
   return known;
 }
 
-const COMMAND_IN_TEXT = /\\([a-zA-Z]{2,})/g;
+/** La première commande LaTeX, comme \frac, trouvée dans un texte sans signes $. */
+export function strayCommand(text: string): string | undefined {
+  return [...text.matchAll(/\\([a-zA-Z]{2,})/g)].find((m) => isLatexCommand(m[1]!))?.[0];
+}
 
 /** Les problèmes de formules dans un texte, décrits simplement. */
 export function formulaProblems(source: string): string[] {
@@ -116,48 +127,15 @@ export function formulaProblems(source: string): string[] {
   for (const segment of splitMath(source)) {
     if (segment.kind === 'math') {
       if (!renderFormula(segment.value, segment.display).ok) {
-        problems.push(`Formule illisible : ${segment.value}`);
+        problems.push(`Formule illisible : ${segment.value}`);
       }
       continue;
     }
-    const stray = [...segment.value.matchAll(COMMAND_IN_TEXT)].find((m) => isLatexCommand(m[1]!));
-    if (stray) problems.push(`${stray[0]} n’est pas entre deux signes $.`);
+    const stray = strayCommand(segment.value);
+    if (stray) problems.push(`${stray} n’est pas entre deux signes $.`);
     else if (/(^|[^\\\d\s])\$|\$(?=[a-zA-Z\\])/.test(segment.value)) {
       problems.push('Il manque un signe $ au début ou à la fin d’une formule.');
     }
   }
   return problems;
-}
-
-const SUBSCRIPTS = '₀₁₂₃₄₅₆₇₈₉';
-const SUPERSCRIPTS: Record<string, string> = {
-  '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
-  '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-',
-};
-
-/**
- * Accepte une équation chimique écrite simplement, « CH4 + 2 O2 -> CO2 + 2 H2O »,
- * et la met en forme : indices, charges et flèche.
- */
-export function formatEquation(source: string): string {
-  const text = source.trim();
-  if (!text || /\\ce\b/.test(text) || text.includes('$')) return wrapBareLatex(text);
-  if (!/->|→|⟶|⇌|<=>|⇄/.test(text)) return text;
-  const plain = text
-    .replace(/[₀-₉]/g, (c) => String(SUBSCRIPTS.indexOf(c)))
-    .replace(/[⁰¹²³⁴-⁹⁺⁻]+/g, (run) => `^${[...run].map((c) => SUPERSCRIPTS[c] ?? '').join('')}`)
-    .replace(/\s*(?:⇌|⇄|<=>)\s*/g, ' <=> ')
-    .replace(/\s*(?:→|⟶|->)\s*/g, ' -> ');
-  const formula = `\\ce{${plain}}`;
-  return renderFormula(formula, false).ok ? `$${formula}$` : text;
-}
-
-/** Ajoute les signes $ oubliés quand tout le texte est une formule. */
-export function wrapBareLatex(source: string): string {
-  if (/\$|\\\(|\\\[/.test(source)) return source;
-  const hasCommand = [...source.matchAll(COMMAND_IN_TEXT)].some((m) => isLatexCommand(m[1]!));
-  if (!hasCommand) return source;
-  const outside = source.replace(/\\(?:text|mathrm|ce|pu)\{[^{}]*\}/g, '').replace(/\\[a-zA-Z]+/g, '');
-  const hasWords = /\p{L}{3,}/u.test(outside);
-  return !hasWords && renderFormula(source, false).ok ? `$${source}$` : source;
 }
