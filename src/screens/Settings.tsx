@@ -277,6 +277,10 @@ export function HelpScreen() {
             Sous chaque bouton, l’appli indique quand la carte reviendra. Une carte est « acquise »
             quand elle ne revient plus avant 6 jours ou plus.
           </p>
+          <p>
+            Quand tu t’entraînes en avance, une carte que tu sais garde sa date prévue : « Difficile »,
+            « Bien » et « Facile » affichent alors le même délai.
+          </p>
         </Question>
         <Question title="Comment écrire une formule ?">
           <p>

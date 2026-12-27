@@ -866,6 +866,7 @@ input[type='date']:focus,
 }
 .steps li {
   position: relative;
+  min-height: 35px;
   padding-left: 40px;
   line-height: 1.6;
   counter-increment: step;

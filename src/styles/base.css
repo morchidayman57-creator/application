@@ -185,6 +185,15 @@ mark {
   overflow-y: hidden;
   scrollbar-width: none;
 }
+/* Les fractions dépassent un peu de leur ligne : on leur laisse de la place, sans rien décaler. */
+.face p:not(.face-result),
+.steps li,
+.choice .rich,
+.missed p,
+.card-summary .card-answer {
+  padding-bottom: 8px;
+  margin-bottom: -8px;
+}
 
 .bad-formula {
   padding: 1px 6px;

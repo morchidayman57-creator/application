@@ -33,7 +33,7 @@ function routeFor(place: Place): Route {
     case 'entrainement':
     case 'qcm':
       return second === 'seance'
-        ? { screen: <SessionScreen key={first} kind={first} place={place} /> }
+        ? { screen: <SessionScreen key={`${first}?${place.query}`} kind={first} place={place} /> }
         : { screen: <Pick key={first} kind={first} place={place} /> };
     case 'matieres':
       if (second === undefined) return { screen: <Subjects />, tab: 'matieres' };
