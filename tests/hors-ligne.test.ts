@@ -31,7 +31,7 @@ describe('mode hors ligne', () => {
   it('garde tous les fichiers de l’appli, polices des formules comprises', async () => {
     const worker = await read('sw.js');
     const kept = [...worker.matchAll(/"?url"?:\s*"([^"]+)"/g)].map((match) => match[1]!);
-    const needed = files.filter((name) => !/^(sw|workbox-[^/]+)\.js$/.test(name));
+    const needed = files.filter((name) => !/^(sw\.js|workbox-[^/]+\.js|licences\.md)$/.test(name));
     expect(kept.sort()).toEqual(needed.sort());
     expect(kept.filter((name) => name.includes('KaTeX_')).length).toBeGreaterThan(15);
   });

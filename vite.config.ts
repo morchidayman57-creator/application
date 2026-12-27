@@ -56,7 +56,11 @@ export default defineConfig({
   // Chemins relatifs : l'appli fonctionne à la racine d'un site comme dans un sous-dossier.
   base: './',
   define: { __APP_VERSION__: JSON.stringify(version) },
-  build: { target: ['es2022', 'safari16'] },
+  build: {
+    target: ['es2022', 'safari16'],
+    // Les licences de React, KaTeX et des autres outils inclus dans l'appli.
+    license: { fileName: 'licences.md' },
+  },
   plugins: [
     lightKatexFonts(),
     react(),
