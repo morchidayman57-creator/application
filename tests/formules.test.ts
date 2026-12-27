@@ -54,6 +54,20 @@ describe('formules', () => {
     }
   });
 
+  it('comprend la ponctuation du clavier de l’iPhone', () => {
+    const look = (tex: string) => {
+      const result = renderFormula(tex, false);
+      return result.ok ? result.html.replace(/<annotation[^]*?<\/annotation>/, '') : 'illisible';
+    };
+    expect(look('f’(x) = 2x')).toBe(look("f'(x) = 2x"));
+    expect(look('f’’(x) = 2')).toBe(look("f''(x) = 2"));
+    expect(look('f”(x) = 2')).toBe(look("f''(x) = 2"));
+    expect(look('x – 3 = 0')).toBe(look('x - 3 = 0'));
+    expect(look('x^2’ = 2x')).toContain('′');
+    // Dans les mots d'une formule, l'apostrophe et le tiret restent tels quels.
+    expect(look('\\text{l’aller–retour}')).toContain('l’aller–retour');
+  });
+
   it('accepte les symboles écrits sans code', () => {
     const rendered = renderFormula('Δt ≥ 3 µ × π, x ∈ ℝ', false);
     expect(rendered.ok && visible(rendered.html)).toBe('Δt≥3μ×π,x∈R');

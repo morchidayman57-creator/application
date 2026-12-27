@@ -13,6 +13,17 @@ const SUPERSCRIPTS: Record<string, string> = {
   '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-',
 };
 
+const RAISED = /[⁰¹²³⁴-⁹⁺⁻]+/g;
+const lower = (raised: string) => [...raised].map((c) => SUPERSCRIPTS[c] ?? '').join('');
+
+/** Toutes les flèches que l'on peut taper ; le premier groupe est rempli si elle va dans les deux sens. */
+const ARROWS = /\s*(?:(⇌|⇄|<[-–—=]+>)|→|⟶|[-–—=]+>)\s*/g;
+
+/** Sans le signe ^, le chiffre d'une charge passerait en indice : Cu2+ est Cu²⁺, SO42- est SO₄²⁻. */
+const SIMPLE_ION =
+  /(^|[\s+])(\d*(?:Mg|Ca|Ba|Cr|Mn|Fe|Co|Ni|Cu|Zn|Sn|Pb|Hg|Al|O|S))([2-4][+-])(?=$|[\s(])/g;
+const GROUPED_ION = /([A-Za-z)][2-9])([2-4][+-])(?=$|[\s(])/g;
+
 /**
  * Accepte une équation chimique écrite simplement, « CH4 + 2 O2 -> CO2 + 2 H2O »,
  * et la met en forme : indices, charges et flèche.
@@ -20,12 +31,15 @@ const SUPERSCRIPTS: Record<string, string> = {
 export function formatEquation(source: string): string {
   const text = source.trim();
   if (!text || /\\ce\b/.test(text) || text.includes('$')) return wrapBareLatex(text);
-  if (!/->|→|⟶|⇌|<=>|⇄/.test(text)) return text;
   const plain = text
     .replace(/[₀-₉]/g, (c) => String(SUBSCRIPTS.indexOf(c)))
-    .replace(/[⁰¹²³⁴-⁹⁺⁻]+/g, (run) => `^${[...run].map((c) => SUPERSCRIPTS[c] ?? '').join('')}`)
-    .replace(/\s*(?:⇌|⇄|<=>)\s*/g, ' <=> ')
-    .replace(/\s*(?:→|⟶|->)\s*/g, ' -> ');
+    .replace(RAISED, (run) => `^${lower(run)}`)
+    .replace(ARROWS, (_arrow, both?: string) => (both ? ' <=> ' : ' -> '))
+    .replace(SIMPLE_ION, '$1$2^$3')
+    .replace(GROUPED_ION, '$1^$2');
+  const hasArrow = / (?:->|<=>) /.test(plain);
+  const hasEqual = / = /.test(plain) && !/\p{Ll}{3}/u.test(plain);
+  if (!hasArrow && !hasEqual) return text;
   const formula = `\\ce{${plain}}`;
   return renderFormula(formula, false).ok ? `$${formula}$` : text;
 }
@@ -38,12 +52,14 @@ export function plainEquation(source: string): string {
 
 const FUNCTIONS = /(^|[^a-zA-Z\\])(cos|sin|tan|ln|log|exp|lim)(?![a-zA-Z])/g;
 const LITTLE_WORDS = /(?:^|\P{L})(?:ou|et|si|de|du|en|la|le|un)(?!\p{L})/u;
-const SIGNS = /[=^_+*/×÷±<>≤≥≠≈∈∉∪∩→⇒⇔√²³]/;
+const SIGNS = /[=^_+*/×÷±<>≤≥≠≈∈∉∪∩→⇒⇔√⁰¹²³⁴-⁹]/;
 const TYPED: [RegExp, string][] = [
-  [/²/g, '^2'],
-  [/³/g, '^3'],
   [/√\(([^()]*)\)/g, '\\sqrt{$1}'],
   [/√(\p{L}|\d+)/gu, '\\sqrt{$1}'],
+  [/<=>/g, '⇔'],
+  [/=>/g, '⇒'],
+  [/->/g, '→'],
+  [/\+\/-/g, '±'],
   [/<=/g, '≤'],
   [/>=/g, '≥'],
   // Seulement entre deux termes : l'étoile de ℝ* n'est pas une multiplication.
@@ -63,7 +79,9 @@ export function formatPlainFormula(source: string): string {
   if (!hasCode && (hasWords || !SIGNS.test(text))) return text;
   const tex = TYPED.reduce(
     (result, [typed, code]) => result.replace(typed, code),
-    text.replace(FUNCTIONS, '$1\\$2 '),
+    text.replace(FUNCTIONS, '$1\\$2 ').replace(RAISED, (run) => {
+      return run.length > 1 ? `^{${lower(run)}}` : `^${lower(run)}`;
+    }),
   );
   if (hasCode) return `$${uprightWords(tex)}$`;
   return renderFormula(tex, false).ok ? `$${tex}$` : text;

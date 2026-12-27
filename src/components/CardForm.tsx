@@ -89,7 +89,7 @@ export function CardForm({ content, subjectId, onChange }: CardFormProps) {
           {text('question', 'Question', { placeholder: 'Combustion complète du méthane' })}
           <TextField
             label="Équation chimique"
-            hint="Par exemple : CH4 + 2 O2 -> CO2 + 2 H2O. Les indices et la flèche se mettent en forme tout seuls."
+            hint="Par exemple : CH4 + 2 O2 -> CO2 + 2 H2O. Les indices, les charges et la flèche se mettent en forme tout seuls."
             value={content.answer}
             math={content.answer.includes('$') ? math : undefined}
             exact

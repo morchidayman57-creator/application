@@ -36,6 +36,35 @@ describe('équations chimiques tapées simplement', () => {
     expect(formatEquation('Une phrase')).toBe('Une phrase');
   });
 
+  it.each([
+    ['CH4 + 2 O2 --> CO2 + 2 H2O', 'CH4 + 2 O2 -> CO2 + 2 H2O'],
+    ['CH4 + 2 O2 —> CO2 + 2 H2O', 'CH4 + 2 O2 -> CO2 + 2 H2O'],
+    ['CH4+2O2=>CO2+2H2O', 'CH4+2O2 -> CO2+2H2O'],
+    ['N2 + 3 H2 <-> 2 NH3', 'N2 + 3 H2 <=> 2 NH3'],
+    ['N2 + 3 H2 ⇄ 2 NH3', 'N2 + 3 H2 <=> 2 NH3'],
+    ['AH + H2O = A- + H3O+', 'AH + H2O = A- + H3O+'],
+  ])('comprend la flèche de « %s »', (typed, expected) => {
+    expect(formatEquation(typed)).toBe(`$\\ce{${expected}}$`);
+  });
+
+  it.each([
+    ['Cu2+ + 2 e- -> Cu', 'Cu^2+ + 2 e- -> Cu'],
+    ['2Al3+(aq) + 6 HO- -> 2 Al(OH)3', '2Al^3+(aq) + 6 HO- -> 2 Al(OH)3'],
+    ['Ba2+ + SO42- -> BaSO4', 'Ba^2+ + SO4^2- -> BaSO4'],
+    ['Fe(CN)63- + e- -> Fe(CN)64-', 'Fe(CN)6^3- + e- -> Fe(CN)6^4-'],
+    ['NH4+ + HO- -> NH3 + H2O', 'NH4+ + HO- -> NH3 + H2O'],
+    ['MnO4- + 5 Fe2+ -> Mn2+ + 5 Fe3+', 'MnO4- + 5 Fe^2+ -> Mn^2+ + 5 Fe^3+'],
+    ['4 Fe + 3 O2 -> 2 Fe2O3', '4 Fe + 3 O2 -> 2 Fe2O3'],
+  ])('place les charges de « %s »', (typed, expected) => {
+    expect(formatEquation(typed)).toBe(`$\\ce{${expected}}$`);
+  });
+
+  it('laisse une égalité entre des mots en texte', () => {
+    expect(formatEquation('masse des réactifs = masse des produits')).toBe(
+      'masse des réactifs = masse des produits',
+    );
+  });
+
   it('se modifie sans voir son code', () => {
     const typed = 'CH4 + 2 O2 -> CO2 + 2 H2O';
     expect(plainEquation(formatEquation(typed))).toBe(typed);
@@ -58,6 +87,11 @@ describe('formules tapées simplement', () => {
     ['cos(a+b)', tex`$\cos (a+b)$`],
     ['√(a+b) <= 3', tex`$\sqrt{a+b} ≤ 3$`],
     ['x ∈ ℝ^*', '$x ∈ ℝ^*$'],
+    ['c = 3 × 10⁻³', '$c = 3 × 10^{-3}$'],
+    ['10⁶', '$10^6$'],
+    ['x² = 4 <=> x = +/-2', '$x^2 = 4 ⇔ x = ±2$'],
+    ['a = b => b = a', '$a = b ⇒ b = a$'],
+    ['f’(x) = u’v + uv’', '$f’(x) = u’v + uv’$'],
     [tex`\frac{a}{b}`, tex`$\frac{a}{b}$`],
     [tex`P = \frac{nRT}{V}`, tex`$P = \frac{nRT}{V}$`],
     [
@@ -190,6 +224,13 @@ describe('fiche remise au propre', () => {
     const tidy = tidyCard(card, false);
     expect(tidy).toMatchObject({ question: 'Ayer fuimos y ___ al cine.', answer: 'fui' });
     expect(checkCard(tidy, false).problems).toEqual([]);
+  });
+
+  it('trouve le mot manquant même si l’apostrophe est différente', () => {
+    const hidden = (question: string, answer: string) =>
+      tidyCard(content({ type: 'trou', question, answer }), false).question;
+    expect(hidden('I don’t know.', "don't")).toBe('I ___ know.');
+    expect(hidden("I don't know.", 'don’t / do not')).toBe('I ___ know.');
   });
 
   it('signale un mot manquant introuvable', () => {

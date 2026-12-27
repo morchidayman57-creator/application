@@ -99,13 +99,16 @@ function firstVariant(text: string): string {
 
 /**
  * Repère le trou d'une phrase, même s'il est écrit avec des points ou un autre nombre de
- * tirets. Dans une phrase entière, cache le mot manquant.
+ * tirets. Dans une phrase entière, cache le mot manquant, quelle que soit son apostrophe.
  */
 export function withBlank(sentence: string, answer: string): string {
   const blank = /_{2,}|…|\.{3,}|\[\s*\]|\(\s*\)/;
   if (blank.test(sentence)) return sentence.replace(blank, () => BLANK);
-  if (!answer) return sentence;
-  const word = answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const missing = firstVariant(answer);
+  if (!missing) return sentence;
+  const word = missing
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/['’]/g, "['’]");
   const whole = new RegExp(`(^|[^\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, 'iu');
   return sentence.replace(whole, (_match, before: string) => before + BLANK);
 }

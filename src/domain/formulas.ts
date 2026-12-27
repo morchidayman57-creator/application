@@ -61,6 +61,11 @@ function findClosing(source: string, from: number, close: string): number {
 
 export const NUMBER_SETS: Record<string, string> = { ℕ: 'N', ℤ: 'Z', ℚ: 'Q', ℝ: 'R', ℂ: 'C' };
 
+/** Dans une formule, le clavier de l'iPhone écrit f’(x) pour f'(x), et parfois – pour -. */
+const TYPED_SIGNS: Record<string, string> = {
+  '’': "'", '′': "'", '”': "''", '″': "''", '–': '-', '—': '-', '\u2011': '-',
+};
+
 /** Adapte la formule à KaTeX, sans rien demander à l'utilisatrice. */
 function prepare(tex: string): string {
   if (/\\(?:ce|pu)\b/.test(tex)) return tex;
@@ -73,6 +78,9 @@ function prepare(tex: string): string {
       .replace(/\\.|%/g, (part) => (part === '%' ? '\\%' : part))
       .replace(/[ℕℤℚℝℂ]/g, (set) => `\\mathbb{${NUMBER_SETS[set]}}`)
       .replace(/µ/g, 'μ')
+      .replace(/\\text\{[^{}]*\}|[’′”″–—\u2011]/g, (part) => TYPED_SIGNS[part] ?? part)
+      // « x^2' » : KaTeX refuse un signe « prime » posé directement sur une puissance.
+      .replace(/(\^(?:\w|\{[^{}]*\}))(?=')/g, '$1{}')
   );
 }
 
